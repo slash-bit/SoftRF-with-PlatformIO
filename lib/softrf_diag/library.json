@@ -1,0 +1,9 @@
+{
+  "name": "softrf_diag",
+  "version": "0.1.0",
+  "description": "Hard fault trace for nRF52 diagnostic builds",
+  "platforms": ["nordicnrf52"],
+  "build": {
+    "libArchive": false
+  }
+}
