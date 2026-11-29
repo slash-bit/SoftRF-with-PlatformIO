@@ -109,6 +109,25 @@ GitHub repo: the placeholder for now, or SoftRF once you
    zip, so unzip it first. You need to be signed in to GitHub, and downloads
    expire after 90 days by default.
 
+If both builds pass, the workflow also copies the UF2s and DFU zips to
+[`binaries/`](binaries) and commits them to the branch that was built. The
+folder always has the same file names, so new firmware replaces the old. The
+commit message shows which commit it was built from.
+
+- **Run `git pull` before your next push**, because the workflow may have added
+  a commit.
+- The commit does not start another build. The workflow adds no commit if the
+  firmware has not changed, or if the branch has a newer commit.
+- Git keeps every old version, so the repo grows with each new set of files.
+  SoftRF includes the build date and time, so its firmware changes with every
+  build, even if the code is the same.
+- If branch rules block the workflow's commit, the **Update binaries folder**
+  job fails. The firmware is still under **Artifacts**.
+- If you only want the artifacts, delete the `binaries` job from `build.yml`.
+
+Until you add SoftRF, the files in `binaries/` are the **placeholder** firmware,
+which does nothing useful on a board.
+
 A fork of a public repo is also public, including any code you add to it. To
 build other boards, add their names from [Builds](#builds) to the `env` list
 in `build.yml`. For T-Beam builds, also add their `.bin` files to the `path`
@@ -225,6 +244,7 @@ variants/          pin definitions
 linker/            flash layout for S140 7.3.0
 scripts/           UF2 and zip packaging
 .github/workflows/ example build on GitHub
+binaries/          firmware from the latest successful copy
 lib/               softrf_diag; SoftRF's libraries go here
 SoftRF/            SoftRF's source goes here
   main.cpp         placeholder; delete it when you add SoftRF.ino

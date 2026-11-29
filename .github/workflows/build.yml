@@ -6,6 +6,7 @@
 # you have added SoftRF and its libraries (see README.md).
 #
 # Download the UF2 and zip from "Artifacts" on the page of a finished run.
+# If both builds pass, they are also committed to the binaries/ folder.
 
 name: Build firmware
 
@@ -65,3 +66,68 @@ jobs:
           # .pio is a hidden folder, which is skipped by default
           include-hidden-files: true
           if-no-files-found: error
+
+  # Copies the firmware to the binaries/ folder and commits it to the branch
+  # that was built. Delete this job if you only want the Artifacts.
+  binaries:
+    name: Update binaries folder
+    # Only if every build passed, and not for tags
+    needs: build
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Only this job can write to the repo. GitHub does not start new runs for
+    # pushes made with this token, so the commit does not trigger another build
+    permissions:
+      contents: write
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download the firmware from this run
+        uses: actions/download-artifact@v8
+        with:
+          pattern: SoftRF-*
+          path: ${{ runner.temp }}/firmware
+          merge-multiple: true
+
+      - name: Copy to binaries and commit
+        shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
+          FIRMWARE: ${{ runner.temp }}/firmware
+        run: |
+          # Do not replace newer firmware: skip if the branch has moved on
+          head=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipped: $BRANCH is no longer at $GITHUB_SHA"
+            exit 0
+          fi
+
+          # Checksum and name of each file in a zip, without the timestamps
+          zip_contents() { unzip -v "$1" | awk 'NF == 8 { print $7, $8 }'; }
+
+          mkdir -p binaries
+          for new in "$FIRMWARE"/*; do
+            old="binaries/$(basename "$new")"
+            if [[ "$new" == *.zip && -f "$old" ]] &&
+               [ "$(zip_contents "$new")" = "$(zip_contents "$old")" ]; then
+              continue
+            fi
+            cp "$new" "$old"
+          done
+
+          git add binaries
+          if git diff --cached --quiet; then
+            echo "::notice::The firmware has not changed"
+            exit 0
+          fi
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update binaries (built from ${GITHUB_SHA::7})"
+          git push origin "HEAD:refs/heads/$BRANCH"
