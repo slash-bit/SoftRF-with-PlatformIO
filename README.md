@@ -91,6 +91,29 @@ If `pio` is not found in another terminal, use its full path:
   ~/.platformio/penv/bin/pio run -e meshtracker-x1-blink
   ```
 
+## Build on GitHub (example)
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) is an example
+GitHub Actions workflow. It builds `nrf52-s140v7` and `nrf52-s140v6` on GitHub,
+so you do not need PlatformIO on your computer. It uses the files in your
+GitHub repo: the placeholder for now, or SoftRF once you
+[add it](#add-softrf) and push it.
+
+1. Fork this repo, or push it to a GitHub repo of your own. In a fork, open the
+   **Actions** tab and enable workflows.
+2. The workflow then runs on **every push**. To start it **manually**, open
+   **Actions**, select **Build firmware**, and click **Run workflow**. You need
+   write access to the repo.
+3. When the run finishes, open it and download the firmware under
+   **Artifacts**. Each download is a zip containing the build's UF2 and DFU
+   zip, so unzip it first. You need to be signed in to GitHub, and downloads
+   expire after 90 days by default.
+
+A fork of a public repo is also public, including any code you add to it. To
+build other boards, add their names from [Builds](#builds) to the `env` list
+in `build.yml`. For T-Beam builds, also add their `.bin` files to the `path`
+list.
+
 ## Builds
 
 On nRF52840 boards, the **SoftDevice** is Nordic's Bluetooth software, stored
@@ -201,6 +224,7 @@ boards/            board definitions
 variants/          pin definitions
 linker/            flash layout for S140 7.3.0
 scripts/           UF2 and zip packaging
+.github/workflows/ example build on GitHub
 lib/               softrf_diag; SoftRF's libraries go here
 SoftRF/            SoftRF's source goes here
   main.cpp         placeholder; delete it when you add SoftRF.ino
